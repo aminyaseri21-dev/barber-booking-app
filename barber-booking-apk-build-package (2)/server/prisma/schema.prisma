@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  BARBER
+  OWNER
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model User {
+  id           String        @id @default(cuid())
+  phone        String        @unique @db.VarChar(20)
+  fullName     String?       @db.VarChar(120)
+  role         UserRole      @default(CUSTOMER)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  barberProfile BarberProfile?
+  appointments Appointment[] @relation("CustomerAppointments")
+}
+
+model Salon {
+  id          String          @id @default(cuid())
+  name        String          @db.VarChar(160)
+  phone       String?         @db.VarChar(20)
+  timezone    String          @default("Asia/Tehran") @db.VarChar(64)
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  staff       BarberProfile[]
+  services    Service[]
+  appointments Appointment[]
+  workHours   WorkHour[]
+  blockedTimes BlockedTime[]
+}
+
+model BarberProfile {
+  id          String        @id @default(cuid())
+  userId      String        @unique
+  salonId     String
+  displayName String        @db.VarChar(120)
+  isBookable  Boolean       @default(true)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  salon       Salon         @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  workHours   WorkHour[]
+  blockedTimes BlockedTime[]
+  @@index([salonId, isBookable])
+}
+
+model Service {
+  id          String        @id @default(cuid())
+  salonId     String
+  name        String        @db.VarChar(120)
+  description String?       @db.VarChar(500)
+  priceToman  Int
+  durationMin Int
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  salon       Salon         @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  @@index([salonId, isActive])
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  salonId     String
+  customerId  String
+  barberId    String
+  serviceId   String
+  startAt     DateTime
+  endAt       DateTime
+  priceToman  Int
+  status      AppointmentStatus @default(PENDING)
+  customerNote String?          @db.VarChar(500)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  salon       Salon             @relation(fields: [salonId], references: [id])
+  customer    User              @relation("CustomerAppointments", fields: [customerId], references: [id])
+  barber      BarberProfile     @relation(fields: [barberId], references: [id])
+  service     Service           @relation(fields: [serviceId], references: [id])
+  @@index([barberId, startAt, endAt, status])
+  @@index([customerId, startAt])
+  @@index([salonId, startAt])
+}
+
+model WorkHour {
+  id        String        @id @default(cuid())
+  salonId   String
+  barberId  String?
+  weekday   Int
+  startTime String        @db.VarChar(5)
+  endTime   String        @db.VarChar(5)
+  isClosed  Boolean       @default(false)
+  salon     Salon         @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  barber    BarberProfile? @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  @@index([salonId, barberId, weekday])
+}
+
+model BlockedTime {
+  id        String        @id @default(cuid())
+  salonId   String
+  barberId  String?
+  startAt   DateTime
+  endAt     DateTime
+  reason    String?       @db.VarChar(200)
+  salon     Salon         @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  barber    BarberProfile? @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  @@index([salonId, barberId, startAt, endAt])
+}
+
+model OtpChallenge {
+  id         String   @id @default(cuid())
+  phone      String   @db.VarChar(20)
+  codeHash   String   @db.VarChar(128)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int      @default(0)
+  createdAt  DateTime @default(now())
+  @@index([phone, expiresAt])
+}
