@@ -1,8 +1,10 @@
-
 name: Build Barber Booking APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -22,23 +24,42 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '15859902'
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+
+      - name: Find Android project
+        run: |
+          APP_DIR="$(find . -type d -name app -not -path '*/build/*' -print -quit)"
+
+          if [ -z "$APP_DIR" ]; then
+            echo "Android app folder not found"
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$APP_DIR")"
+
+          if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ]; then
+            echo "settings.gradle.kts not found"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project found at: $PROJECT_DIR"
 
       - name: Build Debug APK
         run: |
-          PROJECT_DIR="barber-booking-apk-build-package (2)"
-          test -f "$PROJECT_DIR/settings.gradle.kts"
-          test -f "$PROJECT_DIR/app/build.gradle.kts"
           gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: barber-booking-apk
-          path: barber-booking-apk-build-package (2)/app/build/outputs/apk/debug/*.apk
+          name: Barber-Booking-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
