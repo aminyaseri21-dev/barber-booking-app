@@ -53,11 +53,48 @@ private fun BarberBookingApp() {
     var selectedBarber by remember { mutableStateOf<StaffDto?>(null) }
     var selectedTime by remember { mutableStateOf("17:30") }
     var tab by remember { mutableStateOf(0) }
+    val demoMode = token?.startsWith("DEMO_") == true
+
+    fun enterDemo(role: String) {
+        val demoPhone = phone.filter { it.isDigit() }.ifBlank { "09123456789" }
+        phone = demoPhone
+        userRole = role
+        val demoToken = "DEMO_$role"
+        TokenVault.save(context, demoToken, role)
+        token = demoToken
+        otpRequested = false
+        otp = ""
+        tab = 0
+        message = "ورود آزمایشی موفق بود. اطلاعات این نسخه محلی و نمونه هستند."
+    }
 
     fun loadData(auth: String) {
         scope.launch {
             busy = true
             try {
+                if (auth.startsWith("DEMO_")) {
+                    services = listOf(
+                        ServiceDto("demo-haircut", "demo-salon", "اصلاح مو", "اصلاح و مرتب‌سازی مو", 150000, 30),
+                        ServiceDto("demo-beard", "demo-salon", "اصلاح ریش", "اصلاح و فرم‌دهی ریش", 90000, 20),
+                        ServiceDto("demo-complete", "demo-salon", "اصلاح کامل", "مو و ریش", 220000, 50),
+                        ServiceDto("demo-fade", "demo-salon", "فید تخصصی", "فید و سایه‌زنی", 180000, 40)
+                    )
+                    staff = listOf(StaffDto("demo-barber", "demo-salon", "آرایشگر آزمایشی"))
+                    selectedService = selectedService ?: services.first()
+                    selectedBarber = selectedBarber ?: staff.first()
+                    if (userRole == "BARBER" && barberAppointments.isEmpty()) {
+                        val start = LocalDateTime.now().plusDays(1).withHour(17).withMinute(30).withSecond(0).withNano(0)
+                        barberAppointments = listOf(
+                            BarberAppointmentDto(
+                                "demo-sample-appointment", start.toString(), start.plusMinutes(30).toString(),
+                                "CONFIRMED", 150000, AppointmentService("اصلاح مو"),
+                                AppointmentCustomer("مشتری آزمایشی", "09123456789")
+                            )
+                        )
+                    }
+                    message = "حالت آزمایشی فعال است؛ اطلاعات از سرور دریافت نمی‌شوند."
+                    return@launch
+                }
                 services = ApiClient.api.services().data.orEmpty()
                 staff = ApiClient.api.staff().data.orEmpty()
                 selectedService = selectedService ?: services.firstOrNull()
@@ -91,6 +128,7 @@ private fun BarberBookingApp() {
                         Column(Modifier.fillMaxWidth().padding(18.dp)) {
                             Text("BARBER CLUB", color = Color(0xFFD9A84E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text("نوبت‌دهی آنلاین آرایشگاه", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            if (demoMode) Text("نسخه آزمایشی • بدون پیامک و سرور", color = Color(0xFFD9A84E), fontSize = 11.sp)
                         }
                     }
                 },
@@ -108,38 +146,21 @@ private fun BarberBookingApp() {
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Text("ورود با شماره موبایل", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Text("کد یک‌بارمصرف برای ورود به حساب شما استفاده می‌شود.", color = Color.Gray)
-                        OutlinedTextField(phone, { phone = it }, label = { Text("شماره موبایل") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        if (otpRequested) OutlinedTextField(otp, { otp = it }, label = { Text("کد ۶ رقمی") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Text("برای آزمایش برنامه، بدون پیامک وارد شوید.", color = Color.Gray)
+                        OutlinedTextField(phone, { phone = it }, label = { Text("شماره موبایل (اختیاری)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         Button(
-                            onClick = {
-                                scope.launch {
-                                    busy = true
-                                    try {
-                                        if (!otpRequested) {
-                                            ApiClient.api.requestOtp(OtpRequest(phone.trim()))
-                                            otpRequested = true
-                                            message = "درخواست کد ثبت شد. در محیط توسعه، کد در لاگ سرور نمایش داده می‌شود."
-                                        } else {
-                                            val result = ApiClient.api.verifyOtp(OtpVerify(phone.trim(), otp.trim()))
-                                            token = result.token
-                                            userRole = result.user?.role ?: "CUSTOMER"
-                                            if (result.token != null) {
-                                                TokenVault.save(context, result.token, userRole)
-                                                loadData(result.token)
-                                            }
-                                            message = "ورود موفق بود."
-                                        }
-                                    } catch (e: Exception) {
-                                        message = "خطا: ${e.message ?: "درخواست ناموفق"}"
-                                    } finally { busy = false }
-                                }
-                            },
-                            enabled = !busy && phone.isNotBlank() && (!otpRequested || otp.length == 6),
+                            onClick = { enterDemo("CUSTOMER") },
                             modifier = Modifier.fillMaxWidth().height(52.dp)
-                        ) { Text(if (busy) "در حال انجام..." else if (otpRequested) "تأیید و ورود" else "دریافت کد تأیید") }
+                        ) { Text("ورود آزمایشی به‌عنوان مشتری") }
+                        OutlinedButton(
+                            onClick = { enterDemo("BARBER") },
+                            modifier = Modifier.fillMaxWidth().height(52.dp)
+                        ) { Text("ورود آزمایشی به‌عنوان آرایشگر") }
+                        Text("در حالت آزمایشی نیازی به دریافت کد تأیید نیست.", color = Brand, fontSize = 12.sp)
+                        HorizontalDivider()
+                        Text("ورود واقعی با پیامک (فعلاً غیرفعال)", color = Color.Gray, fontSize = 12.sp)
                         Text(message, color = Brand, fontSize = 13.sp)
-                        Text("برای تست محلی، API باید روی کامپیوتر اجرا باشد و آدرس سرور در تنظیمات اندروید قابل تغییر است.", color = Color.Gray, fontSize = 11.sp)
+                        Text("ورود پیامکی در این نسخه غیرفعال است؛ برای آزمایش از یکی از دو دکمه بالا استفاده کنید.", color = Color.Gray, fontSize = 11.sp)
                     }
                 } else {
                     when (tab) {
@@ -152,7 +173,7 @@ private fun BarberBookingApp() {
                                 ) {
                                     item {
                                         Text("خدمات آرایشگاه", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                        Text("قیمت‌ها به تومان و از سرور دریافت می‌شوند.", color = Color.Gray, fontSize = 12.sp)
+                                        Text(if (demoMode) "قیمت‌های نمونه برای آزمایش • تومان" else "قیمت‌ها به تومان و از سرور دریافت می‌شوند.", color = Color.Gray, fontSize = 12.sp)
                                     }
                                     if (services.isEmpty()) item {
                                         Text("خدمتی در سامانه ثبت نشده است.", color = Color.Gray)
@@ -216,12 +237,28 @@ private fun BarberBookingApp() {
                                                                 LocalTime.parse(selectedTime)
                                                             )
                                                             val instant = local.atZone(ZoneId.systemDefault()).toInstant().toString()
-                                                            ApiClient.api.createAppointment(
-                                                                "Bearer $auth",
-                                                                AppointmentCreate(service.salonId, barber.id, service.id, instant)
-                                                            )
-                                                            appointments = ApiClient.api.myAppointments("Bearer $auth").data.orEmpty()
-                                                            message = "درخواست نوبت با موفقیت در سرور ثبت شد."
+                                                            if (auth.startsWith("DEMO_")) {
+                                                                val end = local.plusMinutes(service.durationMin.toLong())
+                                                                val demoId = "demo-${System.currentTimeMillis()}"
+                                                                appointments = appointments + AppointmentDto(
+                                                                    demoId, local.toString(), end.toString(), "PENDING",
+                                                                    service.priceToman, AppointmentService(service.name),
+                                                                    AppointmentBarber(barber.displayName)
+                                                                )
+                                                                barberAppointments = barberAppointments + BarberAppointmentDto(
+                                                                    demoId, local.toString(), end.toString(), "PENDING",
+                                                                    service.priceToman, AppointmentService(service.name),
+                                                                    AppointmentCustomer("مشتری آزمایشی", phone)
+                                                                )
+                                                                message = "نوبت آزمایشی با موفقیت ثبت شد."
+                                                            } else {
+                                                                ApiClient.api.createAppointment(
+                                                                    "Bearer $auth",
+                                                                    AppointmentCreate(service.salonId, barber.id, service.id, instant)
+                                                                )
+                                                                appointments = ApiClient.api.myAppointments("Bearer $auth").data.orEmpty()
+                                                                message = "درخواست نوبت با موفقیت در سرور ثبت شد."
+                                                            }
                                                             tab = 1
                                                         } catch (e: Exception) {
                                                             message = "رزرو انجام نشد: ${e.message ?: "خطای سرور"}"
@@ -313,8 +350,13 @@ private fun BarberBookingApp() {
                                                         scope.launch {
                                                             try {
                                                                 val auth = token ?: return@launch
-                                                                ApiClient.api.cancelAppointment("Bearer $auth", appointment.id)
-                                                                appointments = ApiClient.api.myAppointments("Bearer $auth").data.orEmpty()
+                                                                if (auth.startsWith("DEMO_")) {
+                                                                    appointments = appointments.filterNot { it.id == appointment.id }
+                                                                    barberAppointments = barberAppointments.filterNot { it.id == appointment.id }
+                                                                } else {
+                                                                    ApiClient.api.cancelAppointment("Bearer $auth", appointment.id)
+                                                                    appointments = ApiClient.api.myAppointments("Bearer $auth").data.orEmpty()
+                                                                }
                                                                 message = "نوبت لغو شد."
                                                             } catch (e: Exception) {
                                                                 message = "لغو ناموفق: ${e.message}"
@@ -372,6 +414,7 @@ private fun BarberBookingApp() {
                                 Text("حساب کاربری", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 Text(phone.ifBlank { "حساب کاربری" }, color = Color.Gray)
                                 Text("نقش: ${if (userRole == "CUSTOMER") "مشتری" else "آرایشگر"}", color = Color.Gray)
+                                if (demoMode) Text("حالت آزمایشی: رزروها فقط در حافظه همین اجرای برنامه ثبت می‌شوند و اطلاعات واقعی نیستند.", color = Brand, fontSize = 12.sp)
                                 OutlinedButton(onClick = {
                                     TokenVault.clear(context)
                                     token = null
@@ -387,7 +430,7 @@ private fun BarberBookingApp() {
                                 }) {
                                     Text("خروج از حساب")
                                 }
-                                Text("اتصال API: ${BuildConfig.API_BASE_URL}", color = Color.Gray, fontSize = 11.sp)
+                                Text(if (demoMode) "وضعیت: اجرای آزمایشی محلی (بدون اتصال API)" else "اتصال API: ${BuildConfig.API_BASE_URL}", color = Color.Gray, fontSize = 11.sp)
                             }
                         }
                     }
