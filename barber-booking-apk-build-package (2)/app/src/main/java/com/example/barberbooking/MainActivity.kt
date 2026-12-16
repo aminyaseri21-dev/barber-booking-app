@@ -143,145 +143,251 @@ private fun BarberBookingApp() {
                     }
                 } else {
                     when (tab) {
-                        0 -> if (userRole == "CUSTOMER") LazyColumn(
-                            Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp),
-                            contentPadding = PaddingValues(vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            item {
-                                Text("خدمات آرایشگاه", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                Text("قیمت‌ها به تومان و از سرور دریافت می‌شوند.", color = Color.Gray, fontSize = 12.sp)
-                            }
-                            if (services.isEmpty()) item { Text("خدمتی در سامانه ثبت نشده است.", color = Color.Gray) }
-                            items(services) { service ->
-                                Card(
-                                    onClick = { selectedService = service },
-                                    colors = CardDefaults.cardColors(containerColor = if (selectedService?.id == service.id) Color(0xFFE7F1EC) else Color.White),
-                                    shape = RoundedCornerShape(16.dp)
+                        0 -> {
+                            if (userRole == "CUSTOMER") {
+                                LazyColumn(
+                                    Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp),
+                                    contentPadding = PaddingValues(vertical = 18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(service.name, color = Ink, fontWeight = FontWeight.Bold)
-                                            Text("${service.durationMin} دقیقه", color = Color.Gray, fontSize = 12.sp)
-                                        }
-                                        Text("${service.priceToman} تومان", color = Brand, fontWeight = FontWeight.Bold)
+                                    item {
+                                        Text("خدمات آرایشگاه", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                        Text("قیمت‌ها به تومان و از سرور دریافت می‌شوند.", color = Color.Gray, fontSize = 12.sp)
                                     }
-                                }
-                            }
-                            item { Text("انتخاب آرایشگر", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-                            items(staff) { barber ->
-                                FilterChip(
-                                    selected = selectedBarber?.id == barber.id,
-                                    onClick = { selectedBarber = barber },
-                                    label = { Text(barber.displayName) }
-                                )
-                            }
-                            item { Text("ساعت مراجعه", color = Ink, fontWeight = FontWeight.Bold) }
-                            item {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("10:00", "12:00", "15:00", "17:30", "19:00").forEach { t ->
-                                        FilterChip(selected = selectedTime == t, onClick = { selectedTime = t }, label = { Text(t) })
+                                    if (services.isEmpty()) item {
+                                        Text("خدمتی در سامانه ثبت نشده است.", color = Color.Gray)
                                     }
-                                }
-                            }
-                            item {
-                                Button(
-                                    onClick = {
-                                        val auth = token ?: return@Button
-                                        val service = selectedService
-                                        val barber = selectedBarber
-                                        if (service == null || barber == null) {
-                                            message = "ابتدا خدمت و آرایشگر را انتخاب کنید."
-                                        } else {
-                                            scope.launch {
-                                                busy = true
-                                                try {
-                                                    val local = LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.parse(selectedTime))
-                                                    val instant = local.atZone(ZoneId.systemDefault()).toInstant().toString()
-                                                    ApiClient.api.createAppointment(
-                                                        "Bearer $auth",
-                                                        AppointmentCreate(service.salonId, barber.id, service.id, instant)
-                                                    )
-                                                    appointments = ApiClient.api.myAppointments("Bearer $auth").data.orEmpty()
-                                                    message = "درخواست نوبت با موفقیت در سرور ثبت شد."
-                                                    tab = 1
-                                                } catch (e: Exception) {
-                                                    message = "رزرو انجام نشد: ${e.message ?: "خطای سرور"}"
-                                                } finally { busy = false }
+                                    items(services) { service ->
+                                        Card(
+                                            onClick = { selectedService = service },
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = if (selectedService?.id == service.id) Color(0xFFE7F1EC) else Color.White
+                                            ),
+                                            shape = RoundedCornerShape(16.dp)
+                                        ) {
+                                            Row(
+                                                Modifier.fillMaxWidth().padding(16.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(service.name, color = Ink, fontWeight = FontWeight.Bold)
+                                                    Text("${service.durationMin} دقیقه", color = Color.Gray, fontSize = 12.sp)
+                                                }
+                                                Text("${service.priceToman} تومان", color = Brand, fontWeight = FontWeight.Bold)
                                             }
                                         }
-                                    },
-                                    enabled = !busy && services.isNotEmpty() && staff.isNotEmpty(),
-                                    modifier = Modifier.fillMaxWidth().height(52.dp)
-                                ) { Text(if (busy) "در حال ثبت..." else "ثبت نوبت برای فردا") }
-                            }
-                            item { Text(message, color = Brand, fontSize = 12.sp) }
-                        } else LazyColumn(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            item { Text("داشبورد آرایشگر", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
-                            item { Text("نوبت‌های ثبت‌شده: ${barberAppointments.size}", color = Brand, fontWeight = FontWeight.Bold) }
-                            item { OutlinedButton(onClick = { token?.let(::loadData) }) { Text("به‌روزرسانی نوبت‌ها") } }
-                            if (barberAppointments.isEmpty()) item { Text("نوبتی برای نمایش وجود ندارد.", color = Color.Gray) }
-                            items(barberAppointments) { appt ->
-                                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Text(appt.service?.name ?: "خدمت", color = Ink, fontWeight = FontWeight.Bold)
-                                        Text("مشتری: ${appt.customer?.fullName ?: appt.customer?.phone ?: "نامشخص"}", color = Color.Gray)
-                                        Text("وضعیت: ${appt.status}", color = Brand)
-                                        Text("${appt.priceToman} تومان", color = Color.Gray)
-                                        Text(appt.startAt, color = Color.Gray, fontSize = 11.sp)
                                     }
-                                }
-                            }
-                        }
-                        else -> if (userRole == "CUSTOMER") LazyColumn(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            item { Text("نوبت‌های من", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
-                            item {
-                                OutlinedButton(onClick = { token?.let(::loadData) }) { Text("به‌روزرسانی") }
-                            }
-                            if (appointments.isEmpty()) item { Text("هنوز نوبتی ثبت نشده است.", color = Color.Gray) }
-                            items(appointments) { appointment ->
-                                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(appointment.service?.name ?: "نوبت آرایشگاه", color = Ink, fontWeight = FontWeight.Bold)
-                                        Text("وضعیت: ${appointment.status}", color = Brand)
-                                        Text("${appointment.priceToman} تومان", color = Color.Gray)
-                                        Text(appointment.startAt, color = Color.Gray, fontSize = 11.sp)
-                                        if (appointment.status == "PENDING" || appointment.status == "CONFIRMED") {
-                                            TextButton(onClick = {
-                                                scope.launch {
-                                                    try {
-                                                        ApiClient.api.cancelAppointment("Bearer ${token!!}", appointment.id)
-                                                        appointments = ApiClient.api.myAppointments("Bearer ${token!!}").data.orEmpty()
-                                                        message = "نوبت لغو شد."
-                                                    } catch (e: Exception) { message = "لغو ناموفق: ${e.message}" }
+                                    item {
+                                        Text("انتخاب آرایشگر", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    }
+                                    items(staff) { barber ->
+                                        FilterChip(
+                                            selected = selectedBarber?.id == barber.id,
+                                            onClick = { selectedBarber = barber },
+                                            label = { Text(barber.displayName) }
+                                        )
+                                    }
+                                    item { Text("ساعت مراجعه", color = Ink, fontWeight = FontWeight.Bold) }
+                                    item {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            listOf("10:00", "12:00", "15:00", "17:30", "19:00").forEach { time ->
+                                                FilterChip(
+                                                    selected = selectedTime == time,
+                                                    onClick = { selectedTime = time },
+                                                    label = { Text(time) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                    item {
+                                        Button(
+                                            onClick = {
+                                                val auth = token ?: return@Button
+                                                val service = selectedService
+                                                val barber = selectedBarber
+                                                if (service == null || barber == null) {
+                                                    message = "ابتدا خدمت و آرایشگر را انتخاب کنید."
+                                                } else {
+                                                    scope.launch {
+                                                        busy = true
+                                                        try {
+                                                            val local = LocalDateTime.of(
+                                                                LocalDate.now().plusDays(1),
+                                                                LocalTime.parse(selectedTime)
+                                                            )
+                                                            val instant = local.atZone(ZoneId.systemDefault()).toInstant().toString()
+                                                            ApiClient.api.createAppointment(
+                                                                "Bearer $auth",
+                                                                AppointmentCreate(service.salonId, barber.id, service.id, instant)
+                                                            )
+                                                            appointments = ApiClient.api.myAppointments("Bearer $auth").data.orEmpty()
+                                                            message = "درخواست نوبت با موفقیت در سرور ثبت شد."
+                                                            tab = 1
+                                                        } catch (e: Exception) {
+                                                            message = "رزرو انجام نشد: ${e.message ?: "خطای سرور"}"
+                                                        } finally {
+                                                            busy = false
+                                                        }
+                                                    }
                                                 }
-                                            }) { Text("لغو نوبت") }
+                                            },
+                                            enabled = !busy && services.isNotEmpty() && staff.isNotEmpty(),
+                                            modifier = Modifier.fillMaxWidth().height(52.dp)
+                                        ) {
+                                            Text(if (busy) "در حال ثبت..." else "ثبت نوبت برای فردا")
+                                        }
+                                    }
+                                    item { Text(message, color = Brand, fontSize = 12.sp) }
+                                }
+                            } else {
+                                LazyColumn(
+                                    Modifier.fillMaxSize().padding(padding).padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    item {
+                                        Text("داشبورد آرایشگر", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    item {
+                                        Text("نوبت‌های ثبت‌شده: ${barberAppointments.size}", color = Brand, fontWeight = FontWeight.Bold)
+                                    }
+                                    item {
+                                        OutlinedButton(onClick = { token?.let(::loadData) }) {
+                                            Text("به‌روزرسانی نوبت‌ها")
+                                        }
+                                    }
+                                    if (barberAppointments.isEmpty()) item {
+                                        Text("نوبتی برای نمایش وجود ندارد.", color = Color.Gray)
+                                    }
+                                    items(barberAppointments) { appt ->
+                                        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                            Column(
+                                                Modifier.fillMaxWidth().padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Text(appt.service?.name ?: "خدمت", color = Ink, fontWeight = FontWeight.Bold)
+                                                Text(
+                                                    "مشتری: ${appt.customer?.fullName ?: appt.customer?.phone ?: "نامشخص"}",
+                                                    color = Color.Gray
+                                                )
+                                                Text("وضعیت: ${appt.status}", color = Brand)
+                                                Text("${appt.priceToman} تومان", color = Color.Gray)
+                                                Text(appt.startAt, color = Color.Gray, fontSize = 11.sp)
+                                            }
                                         }
                                     }
                                 }
                             }
-                            item { Text(message, color = Brand, fontSize = 12.sp) }
                         }
-                        else -> if (userRole == "CUSTOMER") Column(Modifier.fillMaxSize().padding(padding).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("حساب کاربری", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text(phone, color = Color.Gray)
-                            OutlinedButton(onClick = { TokenVault.clear(context); token = null; otpRequested = false; otp = ""; appointments = emptyList() }) { Text("خروج از حساب") }
-                            Text("اتصال API: ${BuildConfig.API_BASE_URL}", color = Color.Gray, fontSize = 11.sp)
-                        } else LazyColumn(Modifier.fillMaxSize().padding(padding).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            item { Text("داشبورد آرایشگر", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
-                            item { Text("نوبت‌های ثبت‌شده: ${barberAppointments.size}", color = Brand, fontWeight = FontWeight.Bold) }
-                            item { OutlinedButton(onClick = { token?.let(::loadData) }) { Text("به‌روزرسانی نوبت‌ها") } }
-                            if (barberAppointments.isEmpty()) item { Text("نوبتی برای نمایش وجود ندارد.", color = Color.Gray) }
-                            items(barberAppointments) { appt ->
-                                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Text(appt.service?.name ?: "خدمت", color = Ink, fontWeight = FontWeight.Bold)
-                                        Text("مشتری: ${appt.customer?.fullName ?: appt.customer?.phone ?: "نامشخص"}", color = Color.Gray)
-                                        Text("وضعیت: ${appt.status}", color = Brand)
-                                        Text("${appt.priceToman} تومان", color = Color.Gray)
-                                        Text(appt.startAt, color = Color.Gray, fontSize = 11.sp)
+
+                        1 -> {
+                            if (userRole == "CUSTOMER") {
+                                LazyColumn(
+                                    Modifier.fillMaxSize().padding(padding).padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    item { Text("نوبت‌های من", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+                                    item {
+                                        OutlinedButton(onClick = { token?.let(::loadData) }) {
+                                            Text("به‌روزرسانی")
+                                        }
+                                    }
+                                    if (appointments.isEmpty()) item {
+                                        Text("هنوز نوبتی ثبت نشده است.", color = Color.Gray)
+                                    }
+                                    items(appointments) { appointment ->
+                                        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                            Column(
+                                                Modifier.fillMaxWidth().padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    appointment.service?.name ?: "نوبت آرایشگاه",
+                                                    color = Ink,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text("وضعیت: ${appointment.status}", color = Brand)
+                                                Text("${appointment.priceToman} تومان", color = Color.Gray)
+                                                Text(appointment.startAt, color = Color.Gray, fontSize = 11.sp)
+                                                if (appointment.status == "PENDING" || appointment.status == "CONFIRMED") {
+                                                    TextButton(onClick = {
+                                                        scope.launch {
+                                                            try {
+                                                                val auth = token ?: return@launch
+                                                                ApiClient.api.cancelAppointment("Bearer $auth", appointment.id)
+                                                                appointments = ApiClient.api.myAppointments("Bearer $auth").data.orEmpty()
+                                                                message = "نوبت لغو شد."
+                                                            } catch (e: Exception) {
+                                                                message = "لغو ناموفق: ${e.message}"
+                                                            }
+                                                        }
+                                                    }) {
+                                                        Text("لغو نوبت")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    item { Text(message, color = Brand, fontSize = 12.sp) }
+                                }
+                            } else {
+                                LazyColumn(
+                                    Modifier.fillMaxSize().padding(padding).padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    item { Text("نوبت‌های آرایشگاه", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
+                                    item {
+                                        OutlinedButton(onClick = { token?.let(::loadData) }) {
+                                            Text("به‌روزرسانی")
+                                        }
+                                    }
+                                    if (barberAppointments.isEmpty()) item {
+                                        Text("نوبتی برای نمایش وجود ندارد.", color = Color.Gray)
+                                    }
+                                    items(barberAppointments) { appt ->
+                                        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                            Column(
+                                                Modifier.fillMaxWidth().padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Text(appt.service?.name ?: "خدمت", color = Ink, fontWeight = FontWeight.Bold)
+                                                Text(
+                                                    "مشتری: ${appt.customer?.fullName ?: appt.customer?.phone ?: "نامشخص"}",
+                                                    color = Color.Gray
+                                                )
+                                                Text("وضعیت: ${appt.status}", color = Brand)
+                                                Text("${appt.priceToman} تومان", color = Color.Gray)
+                                                Text(appt.startAt, color = Color.Gray, fontSize = 11.sp)
+                                            }
+                                        }
                                     }
                                 }
+                            }
+                        }
+
+                        else -> {
+                            Column(
+                                Modifier.fillMaxSize().padding(padding).padding(22.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text("حساب کاربری", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text(phone.ifBlank { "حساب کاربری" }, color = Color.Gray)
+                                Text("نقش: ${if (userRole == "CUSTOMER") "مشتری" else "آرایشگر"}", color = Color.Gray)
+                                OutlinedButton(onClick = {
+                                    TokenVault.clear(context)
+                                    token = null
+                                    userRole = "CUSTOMER"
+                                    otpRequested = false
+                                    otp = ""
+                                    appointments = emptyList()
+                                    barberAppointments = emptyList()
+                                    services = emptyList()
+                                    staff = emptyList()
+                                    tab = 0
+                                    message = "با موفقیت از حساب خارج شدید."
+                                }) {
+                                    Text("خروج از حساب")
+                                }
+                                Text("اتصال API: ${BuildConfig.API_BASE_URL}", color = Color.Gray, fontSize = 11.sp)
                             }
                         }
                     }
