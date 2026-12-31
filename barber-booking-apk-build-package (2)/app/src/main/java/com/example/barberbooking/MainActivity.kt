@@ -36,15 +36,15 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Brand = Color(0xFFB78A45)
-private val BrandDark = Color(0xFF8F6830)
-private val Ink = Color(0xFF171B1A)
-private val InkSoft = Color(0xFF29312E)
-private val Canvas = Color(0xFFF5F3EF)
-private val CardWhite = Color(0xFFFFFEFC)
+private val Brand = Color(0xFFC5A46D)
+private val BrandDark = Color(0xFF9A7540)
+private val Ink = Color(0xFF101C18)
+private val InkSoft = Color(0xFF263A32)
+private val Canvas = Color(0xFFF3F4F0)
+private val CardWhite = Color(0xFFFFFFFF)
 private val Muted = Color(0xFF777D79)
-private val Green = Color(0xFF246B55)
-private val GreenPale = Color(0xFFE8F1EC)
+private val Green = Color(0xFF174B3B)
+private val GreenPale = Color(0xFFE7F0EA)
 private val Line = Color(0xFFE8E4DC)
 
 class MainActivity : ComponentActivity() {
@@ -152,21 +152,22 @@ private fun BarberBookingApp() {
                 containerColor = Canvas,
                 topBar = {
                     if (token != null) {
-                        Column(Modifier.fillMaxWidth().background(Ink).padding(horizontal = 20.dp, vertical = 17.dp)) {
+                        Column(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF0D211A), Color(0xFF1D3D30)))).padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 19.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("BARBER CLUB", color = Brand, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                                    Text(if (userRole == "CUSTOMER") "وقتشه خوش‌استایل‌تر بشی" else "مدیریت حرفه‌ای آرایشگاه", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("N O B A T I N O  /  MEN’S CLUB", color = Brand, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
+                                    Text(if (userRole == "CUSTOMER") "وقتشه به خودت برسی" else "مدیریت سالن", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                                    Text(if (userRole == "CUSTOMER") "استایل خوب از یک نوبت شروع می‌شه" else "همه نوبت‌ها، منظم و یک‌جا", color = Color(0xFFCAD7CF), fontSize = 11.sp)
                                 }
-                                Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF303936)), contentAlignment = Alignment.Center) {
-                                    Text("✂", color = Brand, fontSize = 23.sp)
+                                Box(Modifier.size(50.dp).clip(RoundedCornerShape(17.dp)).background(Color(0xFF29483A)), contentAlignment = Alignment.Center) {
+                                    Text("✂", color = Brand, fontSize = 27.sp)
                                 }
                             }
                         }
                     }
                 },
                 bottomBar = {
-                    if (token != null) NavigationBar(containerColor = CardWhite, tonalElevation = 8.dp) {
+                    if (token != null) NavigationBar(containerColor = Color.White, tonalElevation = 12.dp) {
                         NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Text(if (userRole == "CUSTOMER") "✂" else "▦", fontSize = 19.sp) }, label = { Text(if (userRole == "CUSTOMER") "رزرو نوبت" else "داشبورد") })
                         NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Text("▤", fontSize = 19.sp) }, label = { Text(if (userRole == "CUSTOMER") "نوبت‌های من" else "برنامه کاری") })
                         NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Text("◉", fontSize = 19.sp) }, label = { Text("حساب من") })
@@ -294,84 +295,55 @@ private fun LoginScreen(
     onBarber: () -> Unit
 ) {
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Color(0xFF073F32), Canvas)))
-            .padding(horizontal = 22.dp, vertical = 24.dp),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B2119), Color(0xFF174B3B), Color(0xFFF2F3EF))))
+            .padding(horizontal = 22.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(18.dp))
-        Box(
-            Modifier.size(76.dp).clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF164E3F)), contentAlignment = Alignment.Center
-        ) { Text("✂", color = Brand, fontSize = 40.sp) }
-        Spacer(Modifier.height(12.dp))
-        Text("نوبتینو", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold)
-        Text("نوبت بعدی، استایل بهتر", color = Color(0xFFE8D3AC), fontSize = 14.sp)
-        Spacer(Modifier.height(28.dp))
-        Card(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            elevation = CardDefaults.cardElevation(8.dp)
-        ) {
-            Column(
-                Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(13.dp)
-            ) {
-                Text("ورود به حساب", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "شماره موبایل و رمز ورود خود را وارد کنید.",
-                    color = Muted, fontSize = 13.sp
-                )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = onPhoneChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("شماره موبایل") },
-                    placeholder = { Text("09123456789") },
-                    shape = RoundedCornerShape(14.dp)
-                )
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = onPinChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = { Text("رمز ورود ۴ تا ۸ رقمی") },
-                    placeholder = { Text("رمز دلخواه خود را وارد کنید") },
+        Spacer(Modifier.height(20.dp))
+        Box(Modifier.size(82.dp).clip(RoundedCornerShape(27.dp)).background(Brush.linearGradient(listOf(Color(0xFF315D49), Color(0xFF102D22)))), contentAlignment = Alignment.Center) {
+            Text("✂", color = Brand, fontSize = 43.sp)
+        }
+        Spacer(Modifier.height(15.dp))
+        Text("نوبتینو", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 0.3.sp)
+        Text("تجربه‌ای متفاوت از وقت آرایشگاه", color = Color(0xFFE0D1B4), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(27.dp))
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(10.dp)) {
+            Column(Modifier.padding(horizontal = 21.dp, vertical = 23.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("خوش اومدی", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("برای ادامه، اطلاعات ورودت رو وارد کن.", color = Muted, fontSize = 12.sp)
+                    }
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(GreenPale), contentAlignment = Alignment.Center) { Text("✦", color = BrandDark, fontSize = 22.sp) }
+                }
+                Spacer(Modifier.height(3.dp))
+                OutlinedTextField(value = phone, onValueChange = onPhoneChange, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("شماره موبایل") }, placeholder = { Text("09123456789") }, shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Green, focusedLabelColor = Green, cursorColor = Green))
+                OutlinedTextField(value = pin, onValueChange = onPinChange, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("رمز ورود ۴ تا ۸ رقمی") }, placeholder = { Text("رمز دلخواه خود را وارد کنید") },
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword
-                    ),
-                    shape = RoundedCornerShape(14.dp)
-                )
-                if (message.isNotBlank()) {
-                    Text(message, color = Color(0xFFB3261E), fontSize = 12.sp)
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
+                    shape = RoundedCornerShape(16.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Green, focusedLabelColor = Green, cursorColor = Green))
+                if (message.isNotBlank()) Text(message, color = Color(0xFFB3261E), fontSize = 12.sp)
+                Spacer(Modifier.height(3.dp))
+                Button(onClick = onCustomer, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                    Text("ورود به‌عنوان مشتری", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
-                Button(
-                    onClick = onCustomer,
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Green)
-                ) {
-                    Text("ورود به‌عنوان مشتری", fontWeight = FontWeight.Bold)
+                OutlinedButton(onClick = onBarber, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Color(0xFFB8C9BE))) {
+                    Text("ورود به پنل آرایشگر", color = Green, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
-                OutlinedButton(
-                    onClick = onBarber,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(15.dp),
-                    border = BorderStroke(1.dp, Green)
-                ) {
-                    Text("ورود به‌عنوان آرایشگر", color = Green, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text("●", color = Green, fontSize = 8.sp)
+                    Spacer(Modifier.width(7.dp))
+                    Text("ورود آزمایشی بدون پیامک • حساب محلی روی همین دستگاه", color = Muted, fontSize = 10.sp)
                 }
-                Text(
-                    "بدون پیامک • حساب محلی روی همین دستگاه",
-                    color = Muted, fontSize = 11.sp,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-                )
             }
         }
         Spacer(Modifier.weight(1f))
-        Text("نوبتینو", color = Color(0xFFE8D3AC), fontSize = 11.sp)
+        Text("N O B A T I N O", color = Color(0xFFE0D1B4), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
     }
 }
 
@@ -385,14 +357,14 @@ private fun BookingScreen(
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
             Column {
-                Text("رزرو نوبت", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                Text("خدمت و زمان دلخواهت رو انتخاب کن.", color = Muted, fontSize = 13.sp)
+                Text("رزرو نوبت", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                Text("تجربه بعدی‌ات رو به سلیقه خودت بساز.", color = Muted, fontSize = 13.sp)
                 Spacer(Modifier.height(15.dp))
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.horizontalGradient(listOf(Ink, Color(0xFF35443D)))).padding(20.dp)) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF0E241B), Color(0xFF28513E), Color(0xFF1A3026)))).padding(20.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("YOUR STYLE. YOUR TIME.", color = Brand, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
-                        Text("یه تایم برای خودت رزرو کن", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("رزرو سریع و آسان خدمات آرایشگاه", color = Color(0xFFD5D8D4), fontSize = 12.sp)
+                        Text("YOUR STYLE  •  YOUR TIME", color = Brand, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                        Text("وقتشه بدرخشی", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("خدمات حرفه‌ای، انتخاب آزادانه، رزرو ساده", color = Color(0xFFD5D8D4), fontSize = 12.sp)
                     }
                 }
             }
@@ -401,7 +373,7 @@ private fun BookingScreen(
         if (services.isEmpty()) item { EmptyState("فعلاً خدمتی ثبت نشده است.") }
         items(services) { service ->
             val chosen = selectedService?.id == service.id
-            Card(onClick = { onService(service) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), border = BorderStroke(if (chosen) 1.5.dp else 1.dp, if (chosen) Green else Line), colors = CardDefaults.cardColors(containerColor = if (chosen) GreenPale else CardWhite), elevation = CardDefaults.cardElevation(if (chosen) 2.dp else 0.dp)) {
+            Card(onClick = { onService(service) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(21.dp), border = BorderStroke(if (chosen) 1.7.dp else 1.dp, if (chosen) Green else Line), colors = CardDefaults.cardColors(containerColor = if (chosen) GreenPale else CardWhite), elevation = CardDefaults.cardElevation(if (chosen) 2.dp else 0.dp)) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(if (chosen) Green else Canvas), contentAlignment = Alignment.Center) { Text("✂", color = if (chosen) Color.White else BrandDark, fontSize = 23.sp) }
                     Spacer(Modifier.width(13.dp))
@@ -433,7 +405,7 @@ private fun BookingScreen(
         }
         item { SectionHeading("۳", "انتخاب تاریخ", "روز مراجعه را خودت مشخص کن.") }
         item {
-            Card(onClick = onChooseDate, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
+            Card(onClick = onChooseDate, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
                 Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(GreenPale), contentAlignment = Alignment.Center) { Text("▦", color = Green, fontSize = 25.sp) }
                     Spacer(Modifier.width(13.dp))
@@ -496,7 +468,7 @@ private fun SectionHeading(number: String, title: String, subtitle: String) {
 private fun BarberDashboard(modifier: Modifier, appointments: List<BarberAppointmentDto>, onRefresh: () -> Unit, busy: Boolean) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item {
-            Text("داشبورد آرایشگر", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("داشبورد آرایشگر", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
             Text("نمای کلی نوبت‌های ثبت‌شده", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -512,7 +484,7 @@ private fun BarberDashboard(modifier: Modifier, appointments: List<BarberAppoint
         }
         if (appointments.isEmpty()) item { EmptyState("هنوز نوبتی ثبت نشده است.") }
         items(appointments) { appt ->
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
+            Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line), elevation = CardDefaults.cardElevation(1.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(appt.service?.name ?: "خدمت آرایشگاه", modifier = Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Bold)
@@ -533,14 +505,14 @@ private fun AppointmentListScreen(
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {
-            Text(if (isCustomer) "نوبت‌های من" else "برنامه کاری", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (isCustomer) "نوبت‌های من" else "برنامه کاری", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
             Text(if (isCustomer) "رزروها و وضعیت مراجعه‌هایت" else "لیست نوبت‌های مشتریان", color = Muted, fontSize = 12.sp)
             TextButton(onClick = onRefresh) { Text("بروزرسانی فهرست") }
         }
         if (isCustomer) {
             if (appointments.isEmpty()) item { EmptyState("هنوز نوبتی ثبت نکرده‌ای.") }
             items(appointments) { appointment ->
-                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
+                Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line), elevation = CardDefaults.cardElevation(1.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(appointment.service?.name ?: "نوبت آرایشگاه", modifier = Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Bold)
@@ -555,7 +527,7 @@ private fun AppointmentListScreen(
         } else {
             if (barberAppointments.isEmpty()) item { EmptyState("هنوز نوبتی برای نمایش وجود ندارد.") }
             items(barberAppointments) { appt ->
-                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
+                Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line), elevation = CardDefaults.cardElevation(1.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(appt.service?.name ?: "خدمت آرایشگاه", modifier = Modifier.weight(1f), color = Ink, fontWeight = FontWeight.Bold)
@@ -573,7 +545,7 @@ private fun AppointmentListScreen(
 @Composable
 private fun ProfileScreen(phone: String, role: String, demoMode: Boolean, onLogout: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Text("حساب کاربری", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Text("حساب کاربری", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Ink)) {
             Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(54.dp).clip(CircleShape).background(Color(0xFF39443E)), contentAlignment = Alignment.Center) { Text("●", color = Brand, fontSize = 24.sp) }
@@ -593,7 +565,7 @@ private fun ProfileScreen(phone: String, role: String, demoMode: Boolean, onLogo
 
 @Composable
 private fun MetricCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
+    Card(modifier, shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(title, color = Muted, fontSize = 11.sp)
             Text(value, color = Green, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
@@ -611,7 +583,7 @@ private fun StatusPill(status: String) {
 
 @Composable
 private fun EmptyState(text: String) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = CardWhite), border = BorderStroke(1.dp, Line)) {
         Column(Modifier.fillMaxWidth().padding(25.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("▤", color = Brand, fontSize = 30.sp)
             Text(text, color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
